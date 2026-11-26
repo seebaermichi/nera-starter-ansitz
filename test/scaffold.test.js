@@ -21,7 +21,7 @@ const FIXTURE_POSTS = [
 const PAGES = ['index.html', 'archive.html', 'about.html', 'search.html', 'imprint.html', 'privacy.html']
 const TAGS = [
     'bears', 'birds', 'black-and-white', 'egypt', 'finland', 'flowers', 'frames', 'garden',
-    'hides', 'insects', 'kenya', 'landscape', 'owls', 'spring', 'water', 'winter',
+    'hides', 'insects', 'kenya', 'landscape', 'owls', 'spring', 'water', 'winter', 'writing',
 ]
 
 // Every rule of `nera check`, the opt-in ones included.
@@ -33,6 +33,9 @@ const RULES = [
     'privacy-storage', 'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
     'seo-jsonld',
 ]
+
+// The canonical link plugin-canonical-links writes into every page.
+const CANONICAL = /<link href="https:\/\/example\.com\/[^"]*" rel="canonical">/g
 
 // Every string theme-ansitz renders through t() (its README, "Translations").
 const THEME_KEYS = [
@@ -60,7 +63,17 @@ const starterFiles = () => STARTER_ENTRIES
         : [e])
 
 const postFiles = () => fs.readdirSync(path.join(root, 'pages', 'posts')).filter((f) => f.endsWith('.md'))
-const builtPosts = () => postFiles().map((f) => `posts/${f.replace(/\.md$/, '.html')}`)
+const builtPosts = () => postFiles().map((f) => `posts/${f.replace(/\.md$/, '.html')}`).sort()
+
+// The JSON-LD graphs of a built page.
+const jsonLd = (page) => [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json))
+
+// Every built page with a BlogPosting node, as paths relative to `pub`.
+const blogPostings = (pub) => walk(pub)
+    .filter((f) => f.endsWith('.html'))
+    .filter((f) => jsonLd(read(pub, f)).some((ld) => ld['@graph'].some((node) => node['@type'] === 'BlogPosting')))
+    .sort()
 
 // Build, check and validate: no finding, and no warning from core or a
 // plugin anywhere in the build's text output.
@@ -128,6 +141,32 @@ describe('the starter files', () => {
         expect(starterFiles().filter((f) => f.includes('.nera-cache'))).toEqual([])
     })
 
+    it('ship the canonical-links and structured-data views unedited, included by head-extra', () => {
+        const plugins = path.join(root, 'node_modules', '@nera-static')
+        for (const [plugin, files] of [
+            ['plugin-canonical-links', ['index.pug', 'partials/canonical-link.pug', 'partials/alternate-links.pug']],
+            ['plugin-structured-data', ['index.pug']],
+        ]) {
+            for (const file of files) {
+                expect(read(root, `theme/views/vendor/${plugin}/${file}`), `${plugin}/${file}`)
+                    .toBe(read(path.join(plugins, plugin), `views/${file}`))
+            }
+        }
+        const head = read(root, 'theme/views/partials/head-extra.pug')
+        expect(head).toContain('include /vendor/plugin-canonical-links/index')
+        expect(head).toContain('include /vendor/plugin-structured-data/index')
+    })
+
+    it('name the photographer as the structured-data entity and mark posts by is_post', () => {
+        const data = readYaml(root, 'config/structured-data.yaml')
+        expect(data.entity).toMatchObject({ type: 'Person', url: '/about.html' })
+        // Set explicitly, so `nera new --name` renames the site, not its author.
+        expect(data.entity.name).toBe(readYaml(root, 'config/theme.yaml').author.name)
+        const social = readYaml(root, 'config/social-media-links.yaml').social_media_links.map((link) => link.href)
+        expect(data.entity.same_as).toEqual(social)
+        expect(data.articles).toEqual({ key: 'is_post' })
+    })
+
     it('run canonical links, structured data and search after plugin-tags, search last', () => {
         expect(readYaml(root, 'config/plugin-order.yaml')['plugin-order']).toEqual([
             { end: ['plugin-canonical-links', 'plugin-structured-data', 'plugin-search'] },
@@ -142,14 +181,14 @@ describe('the starter files', () => {
             if (isPost) expect(front.date, file).toBeTruthy()
             expect(front.is_post, file).toBe(isPost ? true : undefined)
         }
-        for (const slug of FIXTURE_POSTS) expect(postFiles(), slug).toContain(`${slug}.md`)
+        for (const slug of [...FIXTURE_POSTS, 'write-a-post']) expect(postFiles(), slug).toContain(`${slug}.md`)
         // plugin-images publishes the variants; the originals keep their EXIF.
         expect(read(root, '.neraignore').trim()).toBe('images')
     })
 
     it('reference only photographs they ship', () => {
         for (const file of starterFiles().filter((f) => f.endsWith('.md'))) {
-            for (const [, image] of read(root, file).matchAll(/(\/images\/[^\s)"'?]+)/g)) {
+            for (const [, image] of read(root, file).matchAll(/(\/images\/[^\s)"'?`]+)/g)) {
                 expect(fs.existsSync(path.join(root, 'theme', 'assets', image)), `${file} → ${image}`).toBe(true)
             }
         }
@@ -237,8 +276,10 @@ describe('nera new --starter <this repo>', () => {
     it('loads JavaScript on the search page only and makes no third-party request', () => {
         for (const file of walk(pub).filter((f) => f.endsWith('.html'))) {
             const page = read(pub, file)
-            if (file !== 'search.html') expect(page, file).not.toMatch(/<script/i)
-            expect(page, file).not.toMatch(/<(?:link|img|source|iframe|video|audio|script)\b[^>]*\s(?:href|src|srcset)="(?:https?:)?\/\//i)
+            // JSON-LD is data, not a script the browser runs.
+            if (file !== 'search.html') expect(page, file).not.toMatch(/<script(?![^>]*type="application\/ld\+json")/i)
+            // The canonical link names the page's own address, not a request.
+            expect(page.replace(CANONICAL, ''), file).not.toMatch(/<(?:link|img|source|iframe|video|audio|script)\b[^>]*\s(?:href|src|srcset)="(?:https?:)?\/\//i)
         }
         for (const file of walk(pub).filter((f) => f.endsWith('.css'))) {
             expect(read(pub, file), file).not.toMatch(/url\(\s*['"]?(?:https?:)?\/\/|@import/i)
@@ -253,6 +294,72 @@ describe('nera new --starter <this repo>', () => {
             }
         }
         expect(fs.existsSync(path.join(pub, 'images'))).toBe(false)
+    })
+
+    it('gives every page one JSON-LD graph, and a BlogPosting to the posts only', () => {
+        const html = walk(pub).filter((f) => f.endsWith('.html'))
+        expect(html.length).toBeGreaterThan(PAGES.length + FIXTURE_POSTS.length)
+        for (const file of html) {
+            const graphs = jsonLd(read(pub, file))
+            expect(graphs, file).toHaveLength(1)
+            const [{ '@context': context, '@graph': graph }] = graphs
+            expect(context, file).toBe('https://schema.org')
+            expect(graph[0], file).toMatchObject({
+                '@id': 'https://example.com/#entity', '@type': 'Person', name: 'Ines Okafor',
+                url: 'https://example.com/about.html',
+            })
+            expect(graph[1], file).toMatchObject({ '@type': 'WebSite', name: 'Ansitz', inLanguage: 'en' })
+        }
+        expect(blogPostings(pub)).toEqual(builtPosts())
+
+        const [{ '@graph': graph }] = jsonLd(read(pub, 'posts/bear-blizzard.html'))
+        expect(graph.find((node) => node['@type'] === 'BlogPosting')).toMatchObject({
+            '@id': 'https://example.com/posts/bear-blizzard.html#page',
+            headline: 'The bear who slept through the blizzard',
+            datePublished: '2026-11-14T00:00:00Z',
+            dateModified: '2026-11-16T00:00:00Z',
+            author: { '@id': 'https://example.com/#entity' },
+        })
+    })
+
+    it('gives every page an absolute canonical link and lists every indexed page in the sitemap', () => {
+        const html = walk(pub).filter((f) => f.endsWith('.html')).sort()
+        for (const file of html) {
+            const links = read(pub, file).match(CANONICAL)
+            expect(links, file).toEqual([`<link href="https://example.com/${file}" rel="canonical">`])
+        }
+        const sitemap = read(pub, 'sitemap.xml')
+        const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc).sort()
+        // Imprint and privacy set `robots: noindex,follow`, so they stay out.
+        const noindex = ['imprint.html', 'privacy.html']
+        for (const file of noindex) expect(read(pub, file), file).toContain('<meta name="robots" content="noindex,follow">')
+        expect(locs).toEqual(html.filter((file) => !noindex.includes(file)).map((file) => `https://example.com/${file}`))
+        expect(locs).toContain('https://example.com/tags/bears.html')
+        expect(read(pub, 'robots.txt')).toContain('Sitemap: https://example.com/sitemap.xml')
+    })
+
+    it('renders "Write your first post" with every key, as the oldest post: not on the home, last in the archive', () => {
+        const post = read(pub, 'posts/write-a-post.html')
+        expect(post).toContain('<p class="post__series">Series: Start here · Part 1</p>')
+        const facts = [...post.matchAll(/<dd class="post-facts__value">([^<]*)<\/dd>/g)].map(([, value]) => value)
+        expect(facts).toEqual(['1', '5'])
+        expect(post).toMatch(/<div class="post__media">\s*<picture>/)
+        expect(post).toContain('class="post__location">Your desk<')
+        expect(post).toContain('35 mm, f/8, 1/60 s, ISO 400')
+        expect(post).toContain('class="post__updated"')
+        expect(post).toContain('<a class="tag-links__item" href="/tags/writing.html">Writing</a>')
+
+        // The oldest post: the hero, the wall, the strip and the featured
+        // series stay as in the theme's fixture.
+        const dates = postFiles().map((f) => String(frontmatter(root, `pages/posts/${f}`).date)).sort()
+        expect(String(frontmatter(root, 'pages/posts/write-a-post.md').date)).toBe(dates[0])
+        expect(read(pub, 'index.html')).not.toContain('/posts/write-a-post.html')
+        const archive = read(pub, 'archive.html')
+        const archived = [...archive.matchAll(/href="\/posts\/([^"]+)\.html"/g)].map(([, slug]) => slug)
+        expect(archived.at(-1)).toBe('write-a-post')
+        for (const series of ['kirkjufell-rain', 'lake-without-wind']) {
+            expect(read(pub, `posts/${series}.html`), series).not.toContain('/posts/write-a-post.html')
+        }
     })
 
     it('copies only the starter folders into the site, byte for byte', () => {
@@ -300,6 +407,8 @@ describe('nera new --starter <this repo> --name "Brot & Zeit" --lang de', () => 
         expect(home).toMatch(/<section class="home-series">/)
         expect(read(pub, 'posts/bear-blizzard.html')).toContain('<html lang="de">')
         expect(read(pub, 'search.html')).toContain('data-search-index="/search-index.json"')
+        // is_post carries no language, so the posts keep their BlogPosting.
+        expect(blogPostings(pub)).toEqual(builtPosts())
         expect(fs.existsSync(path.join(pub, 'feed.xml'))).toBe(true)
         expect(fs.existsSync(path.join(pub, 'tags', 'bears.html'))).toBe(true)
     })
