@@ -16,7 +16,7 @@ data (a `BlogPosting` per post), canonical links, a menu, responsive images
 in AVIF and WebP, social links and imprint and privacy placeholders. The
 only JavaScript is the search script, on the search page; no third-party
 requests. A fresh site passes `nera build --check` and `nera validate`
-without a single finding, with every rule at `error` except
+without a single finding, with every rule of `nera check` at `error` except
 `a11y-target-blank`.
 
 ## Usage

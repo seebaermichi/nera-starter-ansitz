@@ -99,7 +99,7 @@ describe('package.json starter contract', () => {
     it('is published publicly from its own repo', () => {
         expect(pkg.publishConfig).toEqual({ access: 'public' })
         expect(pkg.repository.url).toBe('git+https://github.com/seebaermichi/nera-starter-ansitz.git')
-        expect(pkg.license).toBe('MIT')
+        expect(pkg.license).toBe('SEE LICENSE IN LICENSE')
     })
 
     it('needs sharp only to downscale the photographs, as a devDependency at plugin-images\' range', () => {

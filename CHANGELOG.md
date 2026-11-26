@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-26
+
+### Fixed
+
+-   `package.json` `license` is `SEE LICENSE IN LICENSE` instead of `MIT`, so the package does not claim the photographs in `theme/assets/images/` as MIT; the `LICENSE` file (MIT plus the exception for the pictures) is unchanged.
+-   README: `config/validate.yaml` sets every rule of `nera check` to `error`; the checks of `nera validate` have fixed severities and are not configured there.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added
