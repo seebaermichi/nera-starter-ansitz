@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-11-26
+
+### Added
+
+-   First release: the `ansitz` starter for `nera new --starter ansitz`, a photo blog on `@nera-static/theme-ansitz`, built from the theme's English sample blog "Ansitz". Requires `@nera-static/nera` 1.11.0 or later. A scaffolded site passes `nera build --check` and `nera validate` with no findings, with every rule at `error` except `a11y-target-blank`.
+-   Dependencies merged into the site: `@nera-static/theme-ansitz` ^1.1.0 and the plugins `plugin-images` ^1.0.3, `plugin-tags` ^3.4.1, `plugin-page-pagination` ^2.4.0, `plugin-feed` ^1.0.3, `plugin-sitemap` ^1.1.1, `plugin-search` ^2.4.0, `plugin-structured-data` ^1.1.2, `plugin-canonical-links` ^2.2.4, `plugin-link-attributes` ^2.1.1, `plugin-navigation` ^3.1.1 and `plugin-social-media-links` ^2.3.1.
+-   `config/app.yaml`: `lang`, `name`, `robots`, `theme: ansitz`, `origin: https://example.com` with a comment to replace it before deploying, and `translations.en` with `language_name` and every theme, footer-link and page text, so `--lang` copies them into a new entry to translate.
+-   `config/theme.yaml` (`footer_links` to the imprint and privacy pages, `blog.featured_series`, `blog.highlight_tag`, `author`), `images.yaml` (widths 480 to 2400 px, no eager first image, no og crop), `tags.yaml`, `navigation.yaml` (Stories, Frames, About, Search, Feed), `link-attributes.yaml`, `social-media-links.yaml` (external links in a new tab, placeholder profiles), `search.yaml` (one index per language, the script loaded by the theme's `scripts-extra` seam), `plugin-order.yaml` (canonical links, structured data and search last) and `validate.yaml` (every rule at `error` except `a11y-target-blank: off`).
+-   `config/structured-data.yaml`: the site entity as a `Person` named like `author.name`, and `articles.key: is_post`, so every post with `is_post: true` gets a `BlogPosting` whatever the site's language.
+-   `config/cms.yaml`, the editing schema Nera Pro reads (format v1): one entry per page type, keyed by its layout, including a post's `location`, `image_note`, `series`, `series_part` (number) and `facts` (a list of `label` and `value`). Nera ignores the file.
+-   `theme/views/partials/`: the theme's seams filled with the plugins' output, `head-extra` with the canonical links and the structured data, `scripts-extra` with the search script on the search page only; `theme/views/pages/search.pug`, the site's own search page type; `theme/views/vendor/`: the published templates of the plugins.
+-   `pages/`: home, archive, about, search, imprint and privacy placeholders citing § 5 DDG and the TDDDG, and twenty sample posts with the series "North, without colour", among them `posts/write-a-post.md`, which shows every frontmatter key the theme reads.
+-   `theme/assets/js/search.js` (plugin-search 2.4.0's script) and twenty pictures in `theme/assets/images/`: nineteen Unsplash photographs, downscaled to a long edge of at most 2400 px without metadata, and a generated hero. `.neraignore` keeps the originals out of `public/`.
+-   `CREDITS.md`: the photographer and the photo page of every picture. The pictures are under the Unsplash License, not MIT; `LICENSE` says so.
+-   README: what a site gets, the picture credits, the German texts for `--lang de`, and the First steps `nera new` prints.
