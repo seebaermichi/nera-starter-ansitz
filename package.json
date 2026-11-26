@@ -14,8 +14,7 @@
         "theme",
         "!theme/assets/search-index*.json",
         ".neraignore",
-        "CHANGELOG.md",
-        "CREDITS.md"
+        "CHANGELOG.md"
     ],
     "keywords": [
         "nera",

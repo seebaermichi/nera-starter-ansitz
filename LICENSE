@@ -24,6 +24,6 @@ SOFTWARE.
 
 The MIT licence above does not cover the pictures in `theme/assets/images/`.
 The photographs are used under the Unsplash License
-(https://unsplash.com/license); `CREDITS.md` names each photographer and photo.
-`hero-bear.jpg` is a generated picture with no photographer, also listed in
-`CREDITS.md`.
+(https://unsplash.com/license); `theme/assets/images/CREDITS.md` names each
+photographer and photo. `hero-bear.jpg` is a generated picture with no
+photographer, also listed there.

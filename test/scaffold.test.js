@@ -62,6 +62,9 @@ const starterFiles = () => STARTER_ENTRIES
         ? walk(path.join(root, e)).map((f) => path.join(e, f))
         : [e])
 
+// The Markdown pages of this repo (theme/assets/images/CREDITS.md is no page).
+const pageFiles = () => starterFiles().filter((f) => f.startsWith(`pages${path.sep}`) && f.endsWith('.md'))
+
 const postFiles = () => fs.readdirSync(path.join(root, 'pages', 'posts')).filter((f) => f.endsWith('.md'))
 const builtPosts = () => postFiles().map((f) => `posts/${f.replace(/\.md$/, '.html')}`).sort()
 
@@ -106,7 +109,7 @@ describe('the starter files', () => {
         }
         // A page without `lang` follows `lang` in config/app.yaml, so
         // `nera new --lang` switches every page at once.
-        for (const file of starterFiles().filter((f) => f.endsWith('.md'))) {
+        for (const file of pageFiles()) {
             expect(read(root, file), file).not.toMatch(/^lang:/m)
         }
     })
@@ -117,7 +120,7 @@ describe('the starter files', () => {
         expect(app.lang).toBe('en')
         expect(app.origin).toMatch(/^https:\/\//)
         expect(Object.keys(app.translations.en).sort()).toEqual([
-            ...THEME_KEYS, 'language_name', 'Imprint', 'Privacy', 'Pagination', 'Search',
+            ...THEME_KEYS, 'language_name', 'Imprint', 'Privacy', 'Pagination', 'Search', 'No results',
         ].sort())
         // The theme's t() keys are its README's list, no more, no less.
         const views = path.join(root, 'node_modules', '@nera-static', 'theme-ansitz', 'views')
@@ -174,7 +177,7 @@ describe('the starter files', () => {
     })
 
     it('give every page a layout, every post a date and is_post, and keep the originals out of public/', () => {
-        for (const file of starterFiles().filter((f) => f.endsWith('.md'))) {
+        for (const file of pageFiles()) {
             const front = frontmatter(root, file)
             expect(front.layout, file).toBeTruthy()
             const isPost = file.startsWith(path.join('pages', 'posts'))
@@ -187,7 +190,7 @@ describe('the starter files', () => {
     })
 
     it('reference only photographs they ship', () => {
-        for (const file of starterFiles().filter((f) => f.endsWith('.md'))) {
+        for (const file of pageFiles()) {
             for (const [, image] of read(root, file).matchAll(/(\/images\/[^\s)"'?`]+)/g)) {
                 expect(fs.existsSync(path.join(root, 'theme', 'assets', image)), `${file} → ${image}`).toBe(true)
             }
@@ -265,7 +268,7 @@ describe('nera new --starter <this repo>', () => {
 
         const search = read(pub, 'search.html')
         expect(search.match(/<h1[\s>]/g)).toHaveLength(1)
-        expect(search).toContain('<input class="search__input" type="search" aria-label="Search" data-search-input data-search-index="/search-index.json" data-results="[data-search__results]">')
+        expect(search).toContain('<input class="search__input" type="search" aria-label="Search" data-search-input data-search-index="/search-index.json" data-results="[data-search__results]" data-search-empty="No results">')
         expect(search.match(/<script src="\/js\/search\.js"><\/script>/g)).toHaveLength(1)
 
         const hrefs = JSON.parse(read(pub, 'search-index.json')).map((entry) => entry.href)
@@ -294,6 +297,12 @@ describe('nera new --starter <this repo>', () => {
             }
         }
         expect(fs.existsSync(path.join(pub, 'images'))).toBe(false)
+    })
+
+    it('copies the photo credits next to the pictures and keeps them out of public/', () => {
+        const credits = path.join('theme', 'assets', 'images', 'CREDITS.md')
+        expect(fs.readFileSync(path.join(site, credits)).equals(fs.readFileSync(path.join(root, credits)))).toBe(true)
+        expect(walk(pub).filter((f) => /credits/i.test(f))).toEqual([])
     })
 
     it('gives every page one JSON-LD graph, and a BlogPosting to the posts only', () => {
@@ -406,7 +415,10 @@ describe('nera new --starter <this repo> --name "Brot & Zeit" --lang de', () => 
         expect(home).not.toContain('href="/en/')
         expect(home).toMatch(/<section class="home-series">/)
         expect(read(pub, 'posts/bear-blizzard.html')).toContain('<html lang="de">')
-        expect(read(pub, 'search.html')).toContain('data-search-index="/search-index.json"')
+        const search = read(pub, 'search.html')
+        expect(search).toContain('data-search-index="/search-index.json"')
+        // The no-results text comes from the site's own language entry.
+        expect(search).toContain(`data-search-empty="${readYaml(site, 'config/app.yaml').translations.de['No results']}"`)
         // is_post carries no language, so the posts keep their BlogPosting.
         expect(blogPostings(pub)).toEqual(builtPosts())
         expect(fs.existsSync(path.join(pub, 'feed.xml'))).toBe(true)

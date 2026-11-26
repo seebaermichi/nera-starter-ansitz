@@ -31,5 +31,7 @@ translations:
         Privacy: Privacy
         # plugin texts: plugin-page-pagination
         Pagination: Pagination
-        # the search page (theme/views/pages/search.pug): the field's label
+        # the search page (theme/views/pages/search.pug): the field's label,
+        # and the text shown when a query matches nothing
         Search: Search
+        No results: No results

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { execFileSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -12,14 +14,17 @@ const originalsDir = path.join(root, '../nera-theme-ansitz/test/site/theme/asset
 const hasOriginals = fs.existsSync(originalsDir)
 
 const LONG_EDGE = 2400
-const images = fs.readdirSync(imagesDir).filter((file) => !file.startsWith('.')).sort()
-const credits = fs.readFileSync(path.join(root, 'CREDITS.md'), 'utf-8')
-const creditedFiles = [...credits.matchAll(/`theme\/assets\/images\/([^`]+)`/g)].map(
-    (match) => match[1]
-)
+// The credits live next to the pictures, so `nera new` copies them into the site.
+const CREDITS = 'CREDITS.md'
+const entries = fs.readdirSync(imagesDir).filter((file) => !file.startsWith('.')).sort()
+const images = entries.filter((file) => file !== CREDITS)
+const credits = fs.readFileSync(path.join(imagesDir, CREDITS), 'utf-8')
+// File names relative to the folder: the table's last column and the hero note.
+const creditedFiles = [...credits.matchAll(/`([^`/\s]+\.jpg)`/g)].map((match) => match[1])
 
 describe('sample photographs', () => {
-    it('ships the fixture\'s twenty JPEGs', () => {
+    it('ships the fixture\'s twenty JPEGs and their credits, nothing else', () => {
+        expect(entries).toEqual([...images, CREDITS].sort())
         expect(images).toHaveLength(20)
         expect(images.every((file) => file.endsWith('.jpg'))).toBe(true)
         const total = images.reduce(
@@ -40,8 +45,10 @@ describe('sample photographs', () => {
         expect(meta.orientation).toBeUndefined()
     })
 
-    it('credits every file, and only files that exist', () => {
+    it('credits every file, and only files that exist, by paths relative to the folder', () => {
         expect([...creditedFiles].sort()).toEqual(images)
+        // Inside a scaffolded site the starter's paths would point nowhere.
+        expect(credits).not.toContain('theme/assets/images/')
     })
 
     it('says the files are downscaled copies under the Unsplash License', () => {
@@ -67,5 +74,28 @@ describe('sample photographs', () => {
             expect(Math.abs(a.width / a.height - b.width / b.height)).toBeLessThan(0.01)
             expect(fs.statSync(copy).size).toBeLessThanOrEqual(fs.statSync(original).size)
         })
+    })
+
+    // A re-run must never delete the credits that sit next to the pictures.
+    it('downscale-photos.js replaces only JPEGs and keeps CREDITS.md', async () => {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ansitz-downscale-'))
+        try {
+            const source = path.join(tmp, 'originals')
+            const target = path.join(tmp, 'images')
+            fs.mkdirSync(source)
+            fs.mkdirSync(target)
+            await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#808080' } })
+                .jpeg()
+                .toFile(path.join(source, 'kept.jpg'))
+            fs.writeFileSync(path.join(target, CREDITS), '# Credits\n')
+            fs.writeFileSync(path.join(target, 'stale.jpg'), 'old')
+            execFileSync(process.execPath, [path.join(root, 'scripts/downscale-photos.js'), source, target])
+            expect(fs.readdirSync(target).sort()).toEqual([CREDITS, 'kept.jpg'])
+            expect(fs.readFileSync(path.join(target, CREDITS), 'utf-8')).toBe('# Credits\n')
+            const meta = await sharp(path.join(target, 'kept.jpg')).metadata()
+            expect([meta.width, meta.height]).toEqual([LONG_EDGE, LONG_EDGE / 2])
+        } finally {
+            fs.rmSync(tmp, { recursive: true, force: true })
+        }
     })
 })

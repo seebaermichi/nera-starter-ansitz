@@ -5,6 +5,8 @@
 //- this page only. `meta.searchIndexPath` is this page's language
 //- (group_by_lang); core prefixes data-search-index with base_path. The
 //- search page carries no body text, so the page type renders none.
+//- `data-search-empty` is the text search.js shows when a query matches
+//- nothing; through t() it follows the site's language.
 extends ../layouts/layout.pug
 
 block main
@@ -16,5 +18,6 @@ block main
             data-search-input
             data-search-index=meta.searchIndexPath || app.searchIndexPath
             data-results='[data-search__results]'
+            data-search-empty=t('No results')
         )
         ul.search__results(data-search__results)

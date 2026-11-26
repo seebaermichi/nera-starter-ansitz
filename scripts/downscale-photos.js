@@ -2,10 +2,11 @@
 // originals in the theme's fixture (nera-theme-ansitz/test/site), so the
 // package stays small while plugin-images still gets its 2400 px width.
 //
-//     node scripts/downscale-photos.js [<folder with the originals>]
+//     node scripts/downscale-photos.js [<folder with the originals> [<target folder>]]
 //
-// Re-runnable and deterministic: every run rewrites theme/assets/images/
-// from the originals. Not part of the published package.
+// Re-runnable and deterministic: every run rewrites the JPEGs in
+// theme/assets/images/ from the originals and removes stale ones. Every other
+// file there, above all CREDITS.md, is kept. Not part of the published package.
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -20,7 +21,7 @@ const source = path.resolve(
     process.argv[2] ||
         path.join(root, '../nera-theme-ansitz/test/site/theme/assets/images')
 )
-const target = path.join(root, 'theme/assets/images')
+const target = path.resolve(process.argv[3] || path.join(root, 'theme/assets/images'))
 
 if (!fs.existsSync(source)) {
     console.error(`No originals found at ${source}`)
@@ -30,8 +31,9 @@ if (!fs.existsSync(source)) {
 const originals = fs.readdirSync(source).filter((file) => file.endsWith('.jpg')).sort()
 
 fs.mkdirSync(target, { recursive: true })
+// Only stale JPEGs go; the credits and anything else next to them stay.
 for (const file of fs.readdirSync(target)) {
-    if (!originals.includes(file)) fs.rmSync(path.join(target, file))
+    if (file.endsWith('.jpg') && !originals.includes(file)) fs.rmSync(path.join(target, file))
 }
 
 let total = 0

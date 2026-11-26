@@ -81,8 +81,9 @@ describe('package.json starter contract', () => {
         expect(pkg.scripts.prepare).toBe('husky')
     })
 
-    it('ships only starter folders plus the changelog and the photo credits, and every starter folder it has', () => {
-        const documents = ['CHANGELOG.md', 'CREDITS.md']
+    it('ships only starter folders plus the changelog, and every starter folder it has', () => {
+        // The photo credits travel inside theme/ (theme/assets/images/CREDITS.md).
+        const documents = ['CHANGELOG.md']
         for (const entry of documents) expect(pkg.files).toContain(entry)
         const folders = pkg.files.filter((entry) => !documents.includes(entry) && !entry.startsWith('!'))
         for (const entry of folders) expect(STARTER_ENTRIES, entry).toContain(entry)
@@ -118,6 +119,6 @@ describe('LICENSE', () => {
     it('does not claim the pictures: it excludes theme/assets/images/ and points to the credits', () => {
         expect(license).toMatch(/does not cover the pictures in `theme\/assets\/images\/`/)
         expect(license).toContain('Unsplash License')
-        expect(license).toContain('CREDITS.md')
+        expect(license).toContain('`theme/assets/images/CREDITS.md`')
     })
 })

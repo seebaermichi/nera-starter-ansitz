@@ -68,8 +68,9 @@ build is fast.
 - `theme/views/pages/search.pug` and `theme/views/vendor/`: the search page
   and the plugins' published templates
 - `theme/assets/js/search.js` (plugin-search's script) and the twenty
-  pictures in `theme/assets/images/`; `.neraignore` keeps those originals
-  out of `public/`, which gets only the sizes plugin-images makes
+  pictures in `theme/assets/images/` with their `CREDITS.md`; `.neraignore`
+  keeps that folder out of `public/`, which gets only the sizes
+  plugin-images makes
 - plugins: images, tags, page-pagination, feed, sitemap, search,
   structured-data, canonical-links, link-attributes, navigation,
   social-media-links
@@ -80,8 +81,10 @@ The pictures in `theme/assets/images/` are **not** under the MIT licence of
 this package. Nineteen are photographs from [Unsplash](https://unsplash.com),
 used under the [Unsplash License](https://unsplash.com/license) and
 downscaled to a long edge of at most 2400 px without metadata; `hero-bear.jpg`
-is a generated picture with no photographer. [`CREDITS.md`](CREDITS.md)
-names each photographer and links each photo. Replace them with your own
+is a generated picture with no photographer.
+[`theme/assets/images/CREDITS.md`](theme/assets/images/CREDITS.md) names each
+photographer and links each photo; `nera new` copies it into the site, next
+to the pictures. Replace them with your own
 pictures before you publish the site as yours.
 
 ## German texts for `--lang de`
@@ -108,6 +111,7 @@ Replace the copied `de:` entry in `config/app.yaml` with:
         Privacy: Datenschutz
         Pagination: Blätternavigation
         Search: Suche
+        No results: Keine Treffer
 ```
 
 The menu entries in `config/navigation.yaml` are plain text: `Geschichten`,
@@ -148,8 +152,7 @@ After `nera new` the files are yours: a starter has no update path.
    pictures.
 5. Replace the sample photographs in `theme/assets/images/` with your own:
    they are under the Unsplash License, not your work. Who took each one is
-   in the starter's credits, which `nera new` does not copy:
-   https://github.com/seebaermichi/nera-starter-ansitz/blob/main/CREDITS.md
+   in `theme/assets/images/CREDITS.md`; delete it with the last of them.
 6. When you delete the sample posts, set `blog.featured_series` and
    `blog.highlight_tag` in `config/theme.yaml` to a series and a tag of your
    own, or to `''` to leave the blocks out. A new post is a Markdown file in
