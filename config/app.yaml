@@ -1,0 +1,35 @@
+lang: en
+name: Ansitz
+robots: index,follow
+theme: ansitz
+# Replace with your site's real address before you deploy: the feed and the
+# sitemap need absolute URLs, and without `origin` neither is written.
+origin: https://example.com
+
+translations:
+    en:
+        # The language's own name, shown by the theme's language switch
+        language_name: English
+        # Theme texts: the English keys work as they are; after
+        # `nera new --lang <code>`, translate the copied entry
+        Skip to content: Skip to content
+        Main navigation: Main navigation
+        Language: Language
+        Legal: Legal
+        Recent posts: Recent posts
+        All posts: All posts
+        Published: Published
+        Updated: Updated
+        Series: Series
+        Part: Part
+        About the author: About the author
+        Read more: Read more
+        # "n posts" per year in the archive
+        posts: posts
+        # footer_links labels (config/theme.yaml)
+        Imprint: Imprint
+        Privacy: Privacy
+        # plugin texts: plugin-page-pagination
+        Pagination: Pagination
+        # the search page (theme/views/pages/search.pug): the field's label
+        Search: Search

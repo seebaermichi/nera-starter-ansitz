@@ -1,0 +1,18 @@
+# Overrides of the theme's config/theme.yaml (deep-merged, arrays replaced).
+# Labels the legal checks of `nera check` recognise (Imprint, Privacy).
+footer_links:
+    - label: Imprint
+      href: /imprint.html
+    - label: Privacy
+      href: /privacy.html
+blog:
+    # The series shown large on the home page (posts with this `series`)
+    featured_series: North, without colour
+    # The tag whose newest six pictures make the home's contact sheet
+    highlight_tag: Frames
+# The about block on the home page, and the byline of every post that sets
+# no `author` of its own
+author:
+    name: Ines Okafor
+    bio: I photograph animals that would rather not be photographed, mostly in northern Europe, mostly before breakfast. Prints and workshops are on the about page; everything else is here.
+    href: /about.html

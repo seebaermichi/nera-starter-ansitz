@@ -13,6 +13,7 @@
         "pages",
         "theme",
         "!theme/assets/search-index*.json",
+        ".neraignore",
         "CHANGELOG.md",
         "CREDITS.md"
     ],
