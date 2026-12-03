@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { execFileSync } from 'child_process'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -29,7 +29,7 @@ describe('sample photographs', () => {
         expect(images.every((file) => file.endsWith('.jpg'))).toBe(true)
         const total = images.reduce(
             (sum, file) => sum + fs.statSync(path.join(imagesDir, file)).size,
-            0
+            0,
         )
         console.log(`theme/assets/images/: ${images.length} files, ${(total / 1024 / 1024).toFixed(1)} MB`)
     })

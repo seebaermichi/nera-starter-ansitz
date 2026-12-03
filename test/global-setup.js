@@ -6,9 +6,9 @@
 // into the site's `.nera-cache` (cold: about a minute and a half), which is
 // then copied to test/.nera-cache (git-ignored, cached in CI) and into every
 // other site, so each later build in the tests starts warm.
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { ROOT, nera } from './helpers.js'
 
 const CACHE = path.join(ROOT, 'test', '.nera-cache')

@@ -1,7 +1,7 @@
 // Shared by test/global-setup.js and the test files.
-import { execFileSync } from 'child_process'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 

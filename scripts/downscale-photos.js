@@ -7,9 +7,9 @@
 // Re-runnable and deterministic: every run rewrites the JPEGs in
 // theme/assets/images/ from the originals and removes stale ones. Every other
 // file there, above all CREDITS.md, is kept. Not part of the published package.
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 // The long edge the copies get; config/images.yaml asks for at most 2400.
@@ -19,7 +19,7 @@ const QUALITY = 82
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const source = path.resolve(
     process.argv[2] ||
-        path.join(root, '../nera-theme-ansitz/test/site/theme/assets/images')
+        path.join(root, '../nera-theme-ansitz/test/site/theme/assets/images'),
 )
 const target = path.resolve(process.argv[3] || path.join(root, 'theme/assets/images'))
 

@@ -1,12 +1,10 @@
-import { defineConfig } from 'vitest/config'
+import { neraConfig } from '@nera-static/test-utils/vitest'
 
-export default defineConfig({
-    test: {
-        include: ['test/**/*.test.js'],
-        globalSetup: ['test/global-setup.js'],
-        testTimeout: 60000,
-        // A cold run encodes the twenty photographs first (≈ 90 s locally,
-        // several minutes in CI).
-        hookTimeout: 900000,
-    },
+export default neraConfig({
+    // the sites are scaffolded and the photographs encoded once, before the test files
+    globalSetup: ['test/global-setup.js'],
+    // every build test runs the real CLI four times
+    testTimeout: 60000,
+    // a cold run encodes the twenty photographs first (≈ 90 s locally, several minutes in CI)
+    hookTimeout: 900000,
 })

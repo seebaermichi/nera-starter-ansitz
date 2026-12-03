@@ -1,6 +1,6 @@
 import { describe, it, expect, inject } from 'vitest'
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { parse } from 'yaml'
 import { ROOT as root, nera } from './helpers.js'
 
@@ -228,8 +228,14 @@ describe('nera new --starter <this repo>', () => {
         expect(home).toContain('<div class="home-hero__aside"><b>Kuhmo, Finland</b><span>600 mm, f/4, 1/1000 s, ISO 800</span></div>')
         expect(home).toContain('<h2 class="post-list__title">Recent posts</h2>')
         expect(home).toMatch(/<section class="home-highlight">\s*<h2>Frames<\/h2>/)
-        expect(home).toMatch(/<section class="home-series">\s*<div>\s*<p>Series<\/p>\s*<h2>North, without colour<\/h2><a class="button" href="\/posts\/kirkjufell-rain\.html">Read more<\/a>/)
-        expect(home).toMatch(/<section class="home-about"><span class="home-about__mark" aria-hidden="true">IO<\/span>\s*<div>\s*<p>About the author<\/p>\s*<h2>Ines Okafor<\/h2>/)
+        expect(home).toMatch(new RegExp(
+            /<section class="home-series">\s*<div>\s*<p>Series<\/p>\s*<h2>North, without colour<\/h2>/.source
+            + /<a class="button" href="\/posts\/kirkjufell-rain\.html">Read more<\/a>/.source,
+        ))
+        expect(home).toMatch(new RegExp(
+            /<section class="home-about"><span class="home-about__mark" aria-hidden="true">IO<\/span>/.source
+            + /\s*<div>\s*<p>About the author<\/p>\s*<h2>Ines Okafor<\/h2>/.source,
+        ))
         expect(home).toContain('<ul class="nav nav--list">')
         for (const href of ['/index.html', '/tags/frames.html', '/about.html', '/search.html', '/feed.xml']) {
             expect(home, href).toContain(`href="${href}"`)
