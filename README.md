@@ -7,8 +7,8 @@
 
 A ready-to-edit photo blog for the
 [Nera](https://github.com/seebaermichi/nera) static site generator, on
-[`@nera-static/theme-ansitz`](https://www.npmjs.com/package/@nera-static/theme-ansitz):
-the sample blog "Ansitz" of the theme, in English. Twenty sample posts, all
+[`@nera-static/theme-ansitz`](https://www.npmjs.com/package/@nera-static/theme-ansitz)
+2.x: the sample blog "Ansitz" of the theme, in English. Twenty sample posts, all
 but one with a photograph, the series "North, without colour" on the home page, a contact
 sheet of the posts tagged "Frames", tags with a page per tag, an archive by
 year, prev/next between posts, search, an Atom feed, a sitemap, structured
@@ -64,11 +64,11 @@ build is fast.
   `series`, `series_part` and `facts`); Nera ignores it
 - `theme/views/partials/`: the theme's seams, filled with the plugins' output
   (`head-extra` carries the canonical links and the structured data,
-  `scripts-extra` loads `/js/search.js` on the search page only)
+  `scripts-extra` loads `/_nera/search.js`, where plugin-search puts its
+  script on every build, on the search page only)
 - `theme/views/pages/search.pug` and `theme/views/vendor/`: the search page
   and the plugins' published templates
-- `theme/assets/js/search.js` (plugin-search's script) and the twenty
-  pictures in `theme/assets/images/` with their `CREDITS.md`; `.neraignore`
+- the twenty pictures in `theme/assets/images/` with their `CREDITS.md`; `.neraignore`
   keeps that folder out of `public/`, which gets only the sizes
   plugin-images makes
 - plugins: images, tags, page-pagination, feed, sitemap, search,
@@ -121,6 +121,19 @@ The menu entries in `config/navigation.yaml` are plain text: `Geschichten`,
 ```yaml
 aria_label: Anderswo
 ```
+
+## Development
+
+```bash
+npx vitest run   # scaffolds sites from this repo and builds them with the real CLI
+npm run lint     # nera-stan: code, Pug and structure
+```
+
+The first test run encodes the photographs (about a minute and a half) and
+keeps the result in `test/.nera-cache/` for the next runs. The published
+templates in `theme/views/vendor/` are the installed plugins' own, unedited;
+a test fails when a plugin update changes one, until it is published again
+(`npx nera-<name> --force`).
 
 ## Requirements
 
