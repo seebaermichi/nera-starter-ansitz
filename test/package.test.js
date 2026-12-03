@@ -59,8 +59,8 @@ describe('package.json starter contract', () => {
         expect(pkg.dependencies['@nera-static/nera']).toBeUndefined()
     })
 
-    it('uses theme-ansitz 1.1 (search) and every plugin at least at the theme\'s peer floor', () => {
-        expect(atLeast(dep('theme-ansitz'), '1.1.0')).toBe(true)
+    it('uses theme-ansitz 2 and every plugin at least at the theme\'s peer floor', () => {
+        expect(atLeast(dep('theme-ansitz'), '2.0.0')).toBe(true)
         const theme = readJson('node_modules/@nera-static/theme-ansitz/package.json')
         for (const [name, peer] of Object.entries(theme.peerDependencies)) {
             expect(pkg.dependencies[name], name).toBeDefined()
@@ -68,8 +68,8 @@ describe('package.json starter contract', () => {
         }
     })
 
-    it('uses plugin-search 2.4.0 (its search.js) and plugin-page-pagination 2.4.0 (its labelled <nav>)', () => {
-        expect(atLeast(dep('plugin-search'), '2.4.0')).toBe(true)
+    it('uses plugin-search 3 (its client in /_nera/) and plugin-page-pagination 2.4.0 (its labelled <nav>)', () => {
+        expect(atLeast(dep('plugin-search'), '3.0.0')).toBe(true)
         expect(atLeast(dep('plugin-page-pagination'), '2.4.0')).toBe(true)
     })
 
@@ -93,6 +93,11 @@ describe('package.json starter contract', () => {
         for (const entry of STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(ROOT, e)))) {
             expect(pkg.files, entry).toContain(entry)
         }
+    })
+
+    it('ends the README with First steps, the section nera new prints', () => {
+        const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
+        expect(readme.match(/^## .+$/gm).at(-1)).toBe('## First steps')
     })
 
     it('leaves out only the search index plugin-search writes into theme/assets/ on a local build', () => {

@@ -6,6 +6,7 @@ import {
 } from '@nera-static/test-utils'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
 // Scaffolded (and the default site built once) by test/global-setup.js.
 const { site, siteDe } = inject('sites')
@@ -110,26 +111,38 @@ describe('the starter files', () => {
         for (const rule of RULES) expect(rules[rule], rule).toBe(rule === 'a11y-target-blank' ? 'off' : 'error')
     })
 
-    it('ship plugin-search 2.4.0\'s client unedited, their own search page type, and no search index', () => {
-        const searchPlugin = path.join(ROOT, 'node_modules', '@nera-static', 'plugin-search')
-        expect(read(ROOT, 'theme/assets/js/search.js')).toBe(read(searchPlugin, 'views/search.js'))
-        expect(fs.existsSync(path.join(ROOT, 'theme/views/vendor/plugin-search'))).toBe(false)
-        expect(read(ROOT, 'theme/views/pages/search.pug')).not.toContain('include /vendor/plugin-search')
-        expect(starterFiles().filter((f) => /search-index/.test(f))).toEqual([])
-        expect(starterFiles().filter((f) => f.includes('.nera-cache'))).toEqual([])
-    })
-
-    it('ship the canonical-links and structured-data views unedited, included by head-extra', () => {
-        const plugins = path.join(ROOT, 'node_modules', '@nera-static')
-        for (const [plugin, files] of [
-            ['plugin-canonical-links', ['index.pug', 'partials/canonical-link.pug', 'partials/alternate-links.pug']],
-            ['plugin-structured-data', ['index.pug']],
-        ]) {
-            for (const file of files) {
-                expect(read(ROOT, `theme/views/vendor/${plugin}/${file}`), `${plugin}/${file}`)
-                    .toBe(read(path.join(plugins, plugin), `views/${file}`))
+    it('ship every plugin\'s published views unedited, as the installed version publishes them', () => {
+        const vendor = path.join(ROOT, 'theme', 'views', 'vendor')
+        const plugins = fs.readdirSync(vendor).sort()
+        // Every plugin dependency that publishes views, except plugin-search:
+        // the starter's own page type writes its input (see below).
+        expect(plugins).toEqual(Object.keys(pkg.dependencies)
+            .filter((name) => name.startsWith('@nera-static/plugin-') && name !== '@nera-static/plugin-search')
+            .map((name) => name.replace('@nera-static/', ''))
+            .filter((name) => fs.existsSync(path.join(ROOT, 'node_modules', '@nera-static', name, 'views'))))
+        for (const plugin of plugins) {
+            const views = path.join(ROOT, 'node_modules', '@nera-static', plugin, 'views')
+            expect(listFiles(path.join(vendor, plugin)), plugin).toEqual(listFiles(views))
+            for (const file of listFiles(views)) {
+                expect(read(vendor, `${plugin}/${file}`), `${plugin}/${file}`).toBe(read(views, file))
             }
         }
+    })
+
+    it('load plugin-search\'s client from /_nera/ in scripts-extra, with their own search page type and no index', () => {
+        // plugin-search >= 3.0.0 copies its client to public/_nera/search.js on every build.
+        expect(starterFiles().filter((file) => file.endsWith('.js'))).toEqual([])
+        expect(read(ROOT, 'theme/views/partials/scripts-extra.pug'))
+            .toMatch(/^if meta\.layout === 'pages\/search\.pug'\n {4}script\(src='\/_nera\/search\.js'\)\n$/m)
+        // No starter file points at the old place of the copy.
+        for (const file of starterFiles().filter((f) => /\.(?:md|ya?ml|pug)$/.test(f))) {
+            expect(read(ROOT, file), file).not.toMatch(/(?<!_nera)\/js\/search\.js/)
+        }
+        expect(read(ROOT, 'theme/views/pages/search.pug')).not.toContain('include /vendor/plugin-search')
+        expect(starterFiles().filter((f) => /search-index|\.nera-cache/.test(f))).toEqual([])
+    })
+
+    it('include the canonical links and the structured data from head-extra', () => {
         const head = read(ROOT, 'theme/views/partials/head-extra.pug')
         expect(head).toContain('include /vendor/plugin-canonical-links/index')
         expect(head).toContain('include /vendor/plugin-structured-data/index')
@@ -183,10 +196,12 @@ describe('nera new --starter <this repo>', () => {
     it('renders every page, post and tag page, the feed, the search client and index', () => {
         for (const file of [
             ...PAGES, ...builtPosts(), ...TAGS.map((tag) => `tags/${tag}.html`),
-            'feed.xml', 'js/search.js', 'search-index.json',
+            'feed.xml', '_nera/search.js', 'search-index.json',
         ]) {
             expect(fs.existsSync(path.join(pub, file)), file).toBe(true)
         }
+        // Scripts come from the plugins' getAssets alone: the starter ships no copy.
+        expect(listFiles(pub, ['.js']).filter((file) => !file.startsWith('_nera/'))).toEqual([])
         expect(listFiles(path.join(pub, 'tags'))).toEqual(TAGS.map((tag) => `${tag}.html`))
         const feed = readPublic(site, 'feed.xml')
         expect(feed).toContain('<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">')
@@ -249,7 +264,9 @@ describe('nera new --starter <this repo>', () => {
         const search = readPublic(site, 'search.html')
         expect(search.match(/<h1[\s>]/g)).toHaveLength(1)
         expect(search).toContain('<input class="search__input" type="search" aria-label="Search" data-search-input data-search-index="/search-index.json" data-results="[data-search__results]" data-search-empty="No results">')
-        expect(search.match(/<script src="\/js\/search\.js"><\/script>/g)).toHaveLength(1)
+        expect(search.match(/<script src="\/_nera\/search\.js"><\/script>/g)).toHaveLength(1)
+        // At the end of <body>, after <main>.
+        expect(search.indexOf('</main>')).toBeLessThan(search.indexOf('<script src="/_nera/search.js">'))
 
         const hrefs = JSON.parse(readPublic(site, 'search-index.json')).map((entry) => entry.href)
         for (const slug of FIXTURE_POSTS) expect(hrefs, slug).toContain(`/posts/${slug}.html`)
@@ -266,7 +283,7 @@ describe('nera new --starter <this repo>', () => {
         for (const file of listFiles(pub, ['.css'])) {
             expect(readPublic(site, file), file).not.toMatch(/url\(\s*['"]?(?:https?:)?\/\/|@import/i)
         }
-        expect(readPublic(site, 'js/search.js')).not.toMatch(/https?:\/\//)
+        expect(readPublic(site, '_nera/search.js')).not.toMatch(/https?:\/\//)
     })
 
     it('links only to pages and files that exist, and publishes no original photograph', () => {
