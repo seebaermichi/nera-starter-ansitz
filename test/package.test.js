@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { satisfiesFloor } from '@nera-static/plugin-utils/guard'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf-8'))
+const ROOT = path.resolve(import.meta.dirname, '..')
+const readJson = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf-8'))
 const pkg = readJson('package.json')
 
 // What `nera new --starter` copies into a site (nera-cli/src/starter.js).
@@ -91,7 +90,7 @@ describe('package.json starter contract', () => {
         for (const entry of documents) expect(pkg.files).toContain(entry)
         const folders = pkg.files.filter((entry) => !documents.includes(entry) && !entry.startsWith('!'))
         for (const entry of folders) expect(STARTER_ENTRIES, entry).toContain(entry)
-        for (const entry of STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(root, e)))) {
+        for (const entry of STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(ROOT, e)))) {
             expect(pkg.files, entry).toContain(entry)
         }
     })
@@ -114,7 +113,7 @@ describe('package.json starter contract', () => {
 })
 
 describe('LICENSE', () => {
-    const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf-8')
+    const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf-8')
 
     it('is the MIT licence', () => {
         expect(license).toMatch(/^MIT License\n/)

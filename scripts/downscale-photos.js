@@ -9,14 +9,13 @@
 // file there, above all CREDITS.md, is kept. Not part of the published package.
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 // The long edge the copies get; config/images.yaml asks for at most 2400.
 const LONG_EDGE = 2400
 const QUALITY = 82
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const root = path.resolve(import.meta.dirname, '..')
 const source = path.resolve(
     process.argv[2] ||
         path.join(root, '../nera-theme-ansitz/test/site/theme/assets/images'),

@@ -1,16 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { tempDir } from '@nera-static/test-utils'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const imagesDir = path.join(root, 'theme/assets/images')
+const ROOT = path.resolve(import.meta.dirname, '..')
+const imagesDir = path.join(ROOT, 'theme/assets/images')
 // The theme's fixture, the only source scripts/downscale-photos.js reads.
 // Absent in CI, where only this repo is checked out.
-const originalsDir = path.join(root, '../nera-theme-ansitz/test/site/theme/assets/images')
+const originalsDir = path.join(ROOT, '../nera-theme-ansitz/test/site/theme/assets/images')
 const hasOriginals = fs.existsSync(originalsDir)
 
 const LONG_EDGE = 2400
@@ -78,24 +77,20 @@ describe('sample photographs', () => {
 
     // A re-run must never delete the credits that sit next to the pictures.
     it('downscale-photos.js replaces only JPEGs and keeps CREDITS.md', async () => {
-        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ansitz-downscale-'))
-        try {
-            const source = path.join(tmp, 'originals')
-            const target = path.join(tmp, 'images')
-            fs.mkdirSync(source)
-            fs.mkdirSync(target)
-            await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#808080' } })
-                .jpeg()
-                .toFile(path.join(source, 'kept.jpg'))
-            fs.writeFileSync(path.join(target, CREDITS), '# Credits\n')
-            fs.writeFileSync(path.join(target, 'stale.jpg'), 'old')
-            execFileSync(process.execPath, [path.join(root, 'scripts/downscale-photos.js'), source, target])
-            expect(fs.readdirSync(target).sort()).toEqual([CREDITS, 'kept.jpg'])
-            expect(fs.readFileSync(path.join(target, CREDITS), 'utf-8')).toBe('# Credits\n')
-            const meta = await sharp(path.join(target, 'kept.jpg')).metadata()
-            expect([meta.width, meta.height]).toEqual([LONG_EDGE, LONG_EDGE / 2])
-        } finally {
-            fs.rmSync(tmp, { recursive: true, force: true })
-        }
+        const tmp = tempDir('ansitz-downscale-')
+        const source = path.join(tmp, 'originals')
+        const target = path.join(tmp, 'images')
+        fs.mkdirSync(source)
+        fs.mkdirSync(target)
+        await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#808080' } })
+            .jpeg()
+            .toFile(path.join(source, 'kept.jpg'))
+        fs.writeFileSync(path.join(target, CREDITS), '# Credits\n')
+        fs.writeFileSync(path.join(target, 'stale.jpg'), 'old')
+        execFileSync(process.execPath, [path.join(ROOT, 'scripts/downscale-photos.js'), source, target])
+        expect(fs.readdirSync(target).sort()).toEqual([CREDITS, 'kept.jpg'])
+        expect(fs.readFileSync(path.join(target, CREDITS), 'utf-8')).toBe('# Credits\n')
+        const meta = await sharp(path.join(target, 'kept.jpg')).metadata()
+        expect([meta.width, meta.height]).toEqual([LONG_EDGE, LONG_EDGE / 2])
     })
 })
