@@ -4,12 +4,13 @@
 //
 //     node scripts/downscale-photos.js [<folder with the originals> [<target folder>]]
 //
-// Re-runnable and deterministic: every run rewrites the JPEGs in
+// The image work is `downscalePhotos` from @nera-static/test-utils/photos:
+// re-runnable and deterministic, every run rewrites the JPEGs in
 // theme/assets/images/ from the originals and removes stale ones. Every other
 // file there, above all CREDITS.md, is kept. Not part of the published package.
 import fs from 'node:fs'
 import path from 'node:path'
-import sharp from 'sharp'
+import { downscalePhotos } from '@nera-static/test-utils/photos'
 
 // The long edge the copies get; config/images.yaml asks for at most 2400.
 const LONG_EDGE = 2400
@@ -27,30 +28,11 @@ if (!fs.existsSync(source)) {
     process.exit(1)
 }
 
-const originals = fs.readdirSync(source).filter((file) => file.endsWith('.jpg')).sort()
-
-fs.mkdirSync(target, { recursive: true })
-// Only stale JPEGs go; the credits and anything else next to them stay.
-for (const file of fs.readdirSync(target)) {
-    if (file.endsWith('.jpg') && !originals.includes(file)) fs.rmSync(path.join(target, file))
-}
+const written = await downscalePhotos({ source, target, longEdge: LONG_EDGE, quality: QUALITY })
 
 let total = 0
-for (const file of originals) {
-    // sharp writes no metadata unless asked to, so EXIF, GPS and the ICC
-    // profile are dropped; rotate() first bakes any EXIF orientation in.
-    const { data, info } = await sharp(path.join(source, file))
-        .rotate()
-        .resize({
-            width: LONG_EDGE,
-            height: LONG_EDGE,
-            fit: 'inside',
-            withoutEnlargement: true,
-        })
-        .jpeg({ quality: QUALITY, mozjpeg: true })
-        .toBuffer({ resolveWithObject: true })
-    fs.writeFileSync(path.join(target, file), data)
-    total += data.length
-    console.log(`${file}  ${info.width} × ${info.height}  ${Math.round(data.length / 1024)} KB`)
+for (const { file, width, height, size } of written) {
+    total += size
+    console.log(`${file}  ${width} × ${height}  ${Math.round(size / 1024)} KB`)
 }
-console.log(`${originals.length} files, ${(total / 1024 / 1024).toFixed(1)} MB in ${path.relative(root, target)}/`)
+console.log(`${written.length} files, ${(total / 1024 / 1024).toFixed(1)} MB in ${path.relative(root, target)}/`)
