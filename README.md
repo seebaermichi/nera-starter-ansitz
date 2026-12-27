@@ -58,7 +58,9 @@ build is fast.
   `navigation.yaml`, `link-attributes.yaml`, `social-media-links.yaml`
 - `config/validate.yaml`: every rule of `nera check` at `error` (the checks of
   `nera validate` have fixed severities), except `a11y-target-blank`
-  (external links open in a new tab and the theme marks them with ↗)
+  (external links open in a new tab and the theme marks them with ↗; those in
+  page content also say so to screen readers, `new_tab_hint` in
+  `config/link-attributes.yaml`)
 - `config/cms.yaml`: the editing schema for Nera Pro (format `version: 1`;
   labels, help texts and field types per page type, including a post's
   `location`, `image_note`, `series`, `series_part` and `facts`); Nera ignores it
